@@ -1,1 +1,18 @@
-
+name: motor
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - run: git clone --depth 1 https://github.com/ggml-org/llama.cpp src
+      - run: |
+          cmake -S src -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
+            -DGGML_NATIVE=OFF -DGGML_OPENMP=OFF -DGGML_CPU_ARM_ARCH=armv8-a+crc \
+            -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_UI=OFF -DLLAMA_BUILD_WEBUI=OFF \
+            -DLLAMA_BUILD_TESTS=OFF -DCMAKE_EXE_LINKER_FLAGS=-static
+          cmake --build build --target llama-server -j4
+          strip build/bin/llama-server
+      - uses: actions/upload-artifact@v4
+        with:
+          name: llama-server
+          path: build/bin/llama-server
