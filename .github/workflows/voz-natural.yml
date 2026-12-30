@@ -1,0 +1,27 @@
+name: voz-natural
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - run: |
+          curl -fL -o piper.tar.gz https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_aarch64.tar.gz
+          tar xzf piper.tar.gz
+          mkdir -p out
+          # -L troca atalhos por arquivos de verdade (o cartao nao aceita atalhos)
+          cp -rL piper out/piper
+          V=https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/pt/pt_BR/faber/medium
+          curl -fL -o out/piper/pt_BR-faber-medium.onnx $V/pt_BR-faber-medium.onnx
+          curl -fL -o out/piper/pt_BR-faber-medium.onnx.json $V/pt_BR-faber-medium.onnx.json
+      - run: |
+          cd out/piper
+          echo "Oi, eu sou a Bolota." | LD_LIBRARY_PATH=. ./piper --model pt_BR-faber-medium.onnx \
+            --espeak_data espeak-ng-data --output_file ../../amostra.wav
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voz-natural
+          path: out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: amostra
+          path: amostra.wav
